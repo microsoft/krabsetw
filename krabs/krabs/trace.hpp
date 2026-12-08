@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <deque>
 #include <type_traits>
 
@@ -211,7 +212,9 @@ namespace krabs {
 
         /**
          * <summary>
-         * Closes a trace session.
+         * Closes a trace session. Stops the named session, even if this object
+         * never opened it, unless open() or start() attached to an existing session
+         * it could not stop; then it only stops consuming it.
          * </summary>
          * <example>
          *    krabs::trace trace;
@@ -381,6 +384,12 @@ namespace krabs {
         bool mof_events_enabled_ = true;
         bool wpp_events_enabled_ = true;
 
+        // Set when open()/start() found an existing session it could not stop and
+        // consumes it instead (e.g. EventLog-Security). stop() never stops such a
+        // session; it only releases this consumer. Atomic because stop() usually
+        // runs on a different thread from start().
+        std::atomic<bool> attached_{ false };
+
     private:
         template <typename T>
         friend class details::trace_manager;
@@ -443,7 +452,12 @@ namespace krabs {
     template <typename T>
     trace<T>::~trace()
     {
-        stop();
+        // A destructor must not throw; call stop() explicitly to observe errors.
+        try {
+            stop();
+        }
+        catch (const std::exception&) {
+        }
     }
 
     template <typename T>

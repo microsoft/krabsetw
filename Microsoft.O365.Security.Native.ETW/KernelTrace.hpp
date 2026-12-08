@@ -219,7 +219,8 @@ namespace Microsoft { namespace O365 { namespace Security { namespace ETW {
             return;
         }
 
-        Stop();
+        // trace_ is destroyed after this body, and the native destructor stops
+        // the session once without throwing. Call Stop() to observe errors.
         disposed_ = true;
     }
 

@@ -214,7 +214,20 @@ namespace krabs { namespace details {
     template <typename T>
     void trace_manager<T>::stop()
     {
-        stop_trace();
+        if (!trace_.attached_) {
+            try {
+                stop_trace();
+            }
+            catch (...) {
+                // Still release our consumer so ProcessTrace() returns.
+                try {
+                    close_trace();
+                }
+                catch (const std::exception&) {
+                }
+                throw;
+            }
+        }
         close_trace();
     }
 
@@ -318,6 +331,7 @@ namespace krabs { namespace details {
     void trace_manager<T>::register_trace()
     {
         trace_info info = fill_trace_info();
+        trace_.attached_ = false;
 
         ULONG status = StartTrace(&trace_.registrationHandle_,
                                   trace_.name_.c_str(),
@@ -339,6 +353,7 @@ namespace krabs { namespace details {
                 // we also invalidate the registrationHandle_
                 // StartTrace() actually sets this to 0 on failure
                 trace_.registrationHandle_ = INVALID_PROCESSTRACE_HANDLE;
+                trace_.attached_ = true;
             }
             catch (invalid_parameter) {
                 // In some versions, the error code is 87 when using
@@ -348,6 +363,7 @@ namespace krabs { namespace details {
                 close_trace();
                 status = ERROR_SUCCESS;
                 trace_.registrationHandle_ = INVALID_PROCESSTRACE_HANDLE;
+                trace_.attached_ = true;
             }
         }
 
