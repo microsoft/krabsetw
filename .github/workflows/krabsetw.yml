@@ -57,7 +57,7 @@ jobs:
     - name: pack managed
       working-directory: managed
       run: dotnet pack src\O365.Security.ETW.Managed\O365.Security.ETW.Managed.csproj -c Release --no-build -p:ContinuousIntegrationBuild=true -o artifacts
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: Microsoft.O365.Security.ETW
         path: managed/artifacts/*.*upkg
