@@ -215,7 +215,15 @@ namespace krabstests
                     Assert::Fail(L"the consumer never received a test event");
                 }
 
-                trace.stop();
+                try {
+                    trace.stop();
+                }
+                catch (...) {
+                    // Release ProcessTrace() first, or the future's destructor would block.
+                    control_session(name, EVENT_TRACE_CONTROL_STOP);
+                    consumer.wait();
+                    throw;
+                }
                 if (consumer.wait_for(std::chrono::seconds(10)) != std::future_status::ready) {
                     control_session(name, EVENT_TRACE_CONTROL_STOP);
                     consumer.wait();
